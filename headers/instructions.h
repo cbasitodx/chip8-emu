@@ -21,7 +21,7 @@ typedef struct {
 
 /*
 (00E0)
-Clear the entire screen. That is, set every bit (pixel) to 0
+Clear the entire display. That is, set every bit (pixel) to 0
 */
 void instr_clear_display();
 
@@ -187,17 +187,17 @@ void instr_rand_register_x(Instruction* instruction);
 
 /*
 (DXYN)
-Draw an N pixels tall sprite from the memory location that the I index register is holding to the screen, 
+Draw an N pixels tall sprite from the memory location that the I index register is holding to the display, 
 at the horizontal X coordinate in VX and the Y coordinate in VY. 
-All the pixels that are “on” (1) in the sprite will flip the pixels on the screen that it is drawn to (from left to right, from most to least significant bit). 
-If any pixels on the screen were turned “off” (0) by this, the VF flag register is set to 1. Otherwise, it’s set to 0.
+All the pixels that are “on” (1) in the sprite will flip the pixels on the display that it is drawn to (from left to right, from most to least significant bit). 
+If any pixels on the display were turned “off” (0) by this, the VF flag register is set to 1. Otherwise, it’s set to 0.
 
-The starting position of the sprite will wrap. In other words, an X coordinate of 5 is the same as an X of 68 (since the screen is 64 pixels wide). 
+The starting position of the sprite will wrap. In other words, an X coordinate of 5 is the same as an X of 68 (since the display is 64 pixels wide). 
 Another way of saying it is that the coordinates are modulo (or binary AND) the size of the display (when counting from 0).
 
 However, the actual drawing of the sprite should not wrap. 
-If a sprite is drawn near the edge of the screen, it should be clipped, and not wrap. 
-The sprite should be partly drawn near the edge, and the other part should not reappear on the opposite side of the screen.
+If a sprite is drawn near the edge of the display, it should be clipped, and not wrap. 
+The sprite should be partly drawn near the edge, and the other part should not reappear on the opposite side of the display.
 */
 void instr_display(Instruction* instruction);
 

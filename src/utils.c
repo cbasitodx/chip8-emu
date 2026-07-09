@@ -9,8 +9,8 @@ void _print_mem_debug(const byte_t* memory) {
     return;
 }
 
-void _print_display_debug(const byte_t disp[SCREEN_HEIGHT][BYTES_PER_ROW]) {
-    for(int row = 0; row < SCREEN_HEIGHT; row++) {
+void _print_display_debug(const byte_t disp[DISPLAY_HEIGHT][BYTES_PER_ROW]) {
+    for(int row = 0; row < DISPLAY_HEIGHT; row++) {
         for(int col = 0; col < BYTES_PER_ROW; col++) {
             byte_t b = disp[row][col];
             for(int bit = 7; bit >= 0; bit--) {

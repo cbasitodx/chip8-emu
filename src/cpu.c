@@ -35,7 +35,7 @@ void decode_and_execute(Instruction* instruction) {
         switch ((nibble_2 << 8) | (nibble_3 << 4) | nibble_4)
         {
         case 0x0E0:
-            // Clear screen
+            // Clear display
             instr_clear_display();
             break;
 

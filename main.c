@@ -1,6 +1,6 @@
+// TODO: ADD AND CHECK COMMENTS
 // TODO: READ KEYBOARD SOMEHOW
 // TODO: IMPLEMENT SOUND TIMER BEEP
-// TODO: IMPLEMENT A COOL SCREEN
 // TODO: ADD ARGUMENT PARSING FOR OLD AND NEW FEATURES OF THE CHIP 8 (FLAGS)
 // TODO: ADD ERRORS FOR DEBUGGING
 /*
@@ -42,13 +42,16 @@ EXTRA INFO:
 // #include <stdio.h>
 // #include <string.h>
 // #include <stdlib.h>
-#include <time.h>
+// #include <time.h>
 
 #include "architecture.h"
 #include "instructions.h"
 #include "cpu.h"
 #include "memory.h"
+#include "display.h"
 #include "utils.h"
+#include "timing.h"
+
 
 int main(int argc, char *argv[]) {
     if(argc < 2) {
@@ -78,9 +81,15 @@ int main(int argc, char *argv[]) {
         return FAILURE;
     }
 
+    // Try to initialize the display
+    if(!display_init()) {
+        return FAILURE;
+    }
+
     // Fetch/decode/execute loop
     // This loop should run at CPU_IPS instructions per second (less than the host CPU where this emulator is running),
-    // and the clocks should be updated at a rate of 60Hz (decreased in 1 60 times per second)
+    // the clocks should be updated at a rate of 60Hz (decreased in 1 60 times per second),
+    // and the display should be rendered at 60Hz
     // To do that, we start by fetching the current time
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC,&now);
@@ -88,34 +97,30 @@ int main(int argc, char *argv[]) {
     // The next fetch-decode-execute cycle should be after cpu_period_ns.
     // Initialize it safely
     struct timespec next_fetch_decode_exec_update = now;
-    next_fetch_decode_exec_update.tv_nsec += cpu_period_ns;
-    if(next_fetch_decode_exec_update.tv_nsec >= NS_PER_SECOND) {
-        next_fetch_decode_exec_update.tv_sec += 1;
-        next_fetch_decode_exec_update.tv_nsec -= NS_PER_SECOND;
-    }
+    timespec_add_ns(&next_fetch_decode_exec_update, cpu_period_ns);
 
     // The next timer update should be after system_period_ns
     // Initialize it safely
     struct timespec next_timers_update = now;
-    next_timers_update.tv_nsec += timers_period_ns;
-    if(next_timers_update.tv_nsec >= NS_PER_SECOND) {
-        next_timers_update.tv_sec += 1;
-        next_timers_update.tv_nsec -= NS_PER_SECOND;
-    }
+    timespec_add_ns(&next_timers_update, timers_period_ns);
+
+    // The next display render should be after system_period_ns
+    // Initialize it safely
+    struct timespec next_display_update = now;
+    timespec_add_ns(&next_display_update, timers_period_ns);
 
     instruction_t instruction_to_be_executed_raw;
+    int result = SUCCESS;
     while(true) {
+        if(!display_process_events()) {
+            break;
+        }
+
         // Check if we are due for a fetch-decode-execute
         // We use a while so we can execute all overdue instructions in case of falling behind the 
         // intended execution speed
         clock_gettime(CLOCK_MONOTONIC,&now);
-        while(
-            next_fetch_decode_exec_update.tv_sec < now.tv_sec ||
-            (
-                next_fetch_decode_exec_update.tv_sec == now.tv_sec &&
-                next_fetch_decode_exec_update.tv_nsec <= now.tv_nsec
-            )
-        ) {
+        while(timespec_due(now, next_fetch_decode_exec_update)) {
             // Fetch the instruction to be executed and update the PC
             // Create an Instruction struct for the decode and execute phase
             fetch(&instruction_to_be_executed_raw);
@@ -126,55 +131,54 @@ int main(int argc, char *argv[]) {
             decode_and_execute(&instruction_to_be_executed);
 
             // Advance to the next cpu fetch-decode-execute cycle
-            next_fetch_decode_exec_update.tv_nsec += cpu_period_ns;
-
-            // Normalize to avoid nanoseconds overflow
-            if(next_fetch_decode_exec_update.tv_nsec >= NS_PER_SECOND) {
-                next_fetch_decode_exec_update.tv_sec += 1;
-                next_fetch_decode_exec_update.tv_nsec -= NS_PER_SECOND;
-            }
+            timespec_add_ns(&next_fetch_decode_exec_update, cpu_period_ns);
         }
 
         // Check if we are due for a timer update.
         // We use a while so we can execute all overdue instructions in case of falling behind the 
         // intended execution speed
         clock_gettime(CLOCK_MONOTONIC,&now);
-        while(
-            next_timers_update.tv_sec < now.tv_sec ||
-            (
-                next_timers_update.tv_sec == now.tv_sec &&
-                next_timers_update.tv_nsec <= now.tv_nsec
-            )
-        ) {
+        while(timespec_due(now, next_timers_update)) {
             // Update timers
             if(delay_timer > 0) delay_timer -= 1;
             if(sound_timer > 0) sound_timer -= 1;
 
             // Advance to the next timers update
-            next_timers_update.tv_nsec += timers_period_ns;
+            timespec_add_ns(&next_timers_update, timers_period_ns);
+        }
 
-            // Normalize to avoid nanoseconds overflow
-            if(next_timers_update.tv_nsec >= NS_PER_SECOND) {
-                next_timers_update.tv_sec += 1;
-                next_timers_update.tv_nsec -= NS_PER_SECOND;
+        // Render at 60Hz. If rendering falls behind, draw one current frame and
+        // skip missed video frames so CPU and timer catch-up stay in charge.
+        clock_gettime(CLOCK_MONOTONIC,&now);
+        if(timespec_due(now, next_display_update)) {
+            // Rendering takes time, so we are in risk of falling behind
+            if(!display_render(display)) {
+                result = FAILURE;
+                break;
             }
+
+            // Intermediate frames skipping.
+            // If we fall behind, just advance and don't render those frames we missed
+            // (they are not crucial, unlike instructions and timers)
+            clock_gettime(CLOCK_MONOTONIC,&now);
+            do {
+                timespec_add_ns(&next_display_update, timers_period_ns);
+            } while(timespec_due(now, next_display_update));
         }
 
         // Calculate when is the next update due and sleep until then
         clock_gettime(CLOCK_MONOTONIC, &now);
-        struct timespec next_update;
-        if (
-            next_fetch_decode_exec_update.tv_sec < next_timers_update.tv_sec ||
-            (
-                next_fetch_decode_exec_update.tv_sec == next_timers_update.tv_sec &&
-                next_fetch_decode_exec_update.tv_nsec <= next_timers_update.tv_nsec
-            )
-        ) {
-            next_update = next_fetch_decode_exec_update;
-        } else {
-            next_update = next_timers_update;
+        struct timespec next_update = timespec_min(
+            next_fetch_decode_exec_update,
+            timespec_min(next_timers_update, next_display_update)
+        );
+
+        // Don't sleep if we are already due
+        if(timespec_due(now, next_update)) {
+            continue;
         }
 
+        // If we are not due, sleep 
         struct timespec sleep_time = {
             .tv_sec = next_update.tv_sec - now.tv_sec,
             .tv_nsec = next_update.tv_nsec - now.tv_nsec
@@ -188,10 +192,8 @@ int main(int argc, char *argv[]) {
         if(sleep_time.tv_sec > 0 || sleep_time.tv_nsec > 0) {
             nanosleep(&sleep_time, NULL);
         }
-        
-        // TODO: REMOVE
-        _print_display_debug(display);
     }
 
-    return SUCCESS;
+    display_shutdown();
+    return result;
 }

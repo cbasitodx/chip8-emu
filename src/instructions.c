@@ -179,8 +179,8 @@ void instr_display(Instruction* instruction) {
     // Start by fetching the vx and vy registries value modulo 64 and 32 (the same as doing & with dim - 1) respectively
     // We need the modulo because the starting position of the pixel should wrap
     // (according to the spec)
-    byte_t vx = v[instruction->x_register] & (SCREEN_WIDTH - 1);
-    byte_t vy = v[instruction->y_register] & (SCREEN_HEIGHT - 1);
+    byte_t vx = v[instruction->x_register] & (DISPLAY_WIDTH - 1);
+    byte_t vy = v[instruction->y_register] & (DISPLAY_HEIGHT - 1);
     
     // Set the flag registry to 0. It will be set to 1 if
     // any pixels from the display went from 1 to 0 after this call
@@ -191,7 +191,7 @@ void instr_display(Instruction* instruction) {
 
     for(int row = 0; row < n_rows; row++) {
         // Boundary check 
-        if(vy >= SCREEN_HEIGHT) {
+        if(vy >= DISPLAY_HEIGHT) {
             break;
         }
 
@@ -202,7 +202,7 @@ void instr_display(Instruction* instruction) {
         byte_t sprite_mask = 0x80;
         while(sprite_mask > 0) {
             // Boundary check
-            if(vx >= SCREEN_WIDTH) {
+            if(vx >= DISPLAY_WIDTH) {
                 break;
             }
 
@@ -231,7 +231,7 @@ void instr_display(Instruction* instruction) {
 
         // Next row and reset pixel position
         vy += 1;
-        vx = v[instruction->x_register] & (SCREEN_WIDTH - 1);
+        vx = v[instruction->x_register] & (DISPLAY_WIDTH - 1);
     }
 }
 

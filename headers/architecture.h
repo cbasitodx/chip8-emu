@@ -7,12 +7,9 @@
 #define SUCCESS 0
 #define FAILURE -1
 #define MEM_SIZE_B 4096
-#define SCREEN_WIDTH  64
-#define SCREEN_HEIGHT 32
-#define BYTES_PER_ROW (SCREEN_WIDTH / 8)
-#define TIMERS_FREQ_HZ 60
-#define CPU_IPS 700
-#define NS_PER_SECOND 1000000000L
+#define DISPLAY_WIDTH  64
+#define DISPLAY_HEIGHT 32
+#define BYTES_PER_ROW (DISPLAY_WIDTH / 8)
 
 typedef uint8_t byte_t;
 typedef uint16_t mem_addr_t;
@@ -24,17 +21,14 @@ extern byte_t memory[MEM_SIZE_B];   // Writable RAM memory (4KB)
 extern byte_t fontset[16 * 5];      // Built-in font. Each font character is 4px wide by 5px tall
                                     // size is 16 x 5 because we have 16 characters of 5 bytes each 
 
-// Every byte is a 8 pixels, so display is (SCREEN_WIDTH/8) x (SCREEN_HEIGHT) pixels 
+// Every byte is a 8 pixels, so display is (DISPLAY_WIDTH/8) x (DISPLAY_HEIGHT) pixels 
 // Every display sprite should be between 1 and 15 bytes tall (no width limitation besides memory size)
 // 0 bits are considered transparent and 1 bits will 'flip' the pixels 
-// in the location of the screen that it's drawn to
-extern byte_t display[SCREEN_HEIGHT][BYTES_PER_ROW]; // Display screen representation. Updated at 60Hz
+// in the location of the display that it's drawn to
+extern byte_t display[DISPLAY_HEIGHT][BYTES_PER_ROW]; // Display screen representation. Updated at 60Hz
 
 extern mem_addr_t pc;  // Program counter register. Starts at 0x200 by convention
 extern mem_addr_t idx; // Index register. Used to point at memory addresses
-
-extern long timers_period_ns;
-extern long cpu_period_ns;
 
 // Timer registers.
 // As long as their value is above 0, they shoulkd be decremented by one 60 times per second (60 Hz)

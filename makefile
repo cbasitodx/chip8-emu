@@ -1,5 +1,11 @@
 CC := cc
-CFLAGS := -std=c11 -Wall -Wextra -Iheaders
+PKG_CONFIG := pkg-config
+
+SDL_CFLAGS = $(shell $(PKG_CONFIG) --cflags sdl3)
+SDL_LIBS = $(shell $(PKG_CONFIG) --libs sdl3)
+
+CPPFLAGS := -Iheaders
+CFLAGS := -std=c11 -Wall -Wextra
 
 TARGET := bin/chip8
 SRC := main.c $(wildcard src/*.c)
@@ -8,7 +14,7 @@ all: $(TARGET)
 
 $(TARGET): $(SRC)
 	mkdir -p bin
-	$(CC) $(CFLAGS) -o $@ $^
+	$(CC) $(CPPFLAGS) $(SDL_CFLAGS) $(CFLAGS) -o $@ $^ $(SDL_LIBS)
 
 clean:
 	rm -f $(TARGET)

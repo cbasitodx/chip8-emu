@@ -48,13 +48,10 @@ byte_t fontset[16 * 5] = {
     11110000 (0xF0)
 */
 
-byte_t display[SCREEN_HEIGHT][BYTES_PER_ROW];
+byte_t display[DISPLAY_HEIGHT][BYTES_PER_ROW];
 
 mem_addr_t pc = 0x200;
 mem_addr_t idx = 0x0;
-
-long timers_period_ns = NS_PER_SECOND / TIMERS_FREQ_HZ;
-long cpu_period_ns = NS_PER_SECOND / CPU_IPS;
 
 byte_t delay_timer;
 byte_t sound_timer;
