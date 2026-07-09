@@ -4,8 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 
-// TODO: ADD CLOCKS
 // TODO: READ KEYBOARD SOMEHOW
 // TODO: IMPLEMENT SOUND TIMER BEEP
 // TODO: IMPLEMENT A COOL SCREEN
@@ -35,7 +35,9 @@ down, then wait until it goes from down → up, then register it and advance.
 That requires tracking the previous keypad state (a keypad_prev[16] array), which the current
 architecture doesn't have yet.
 */
+
 // TODO (OPTIONAL): ADD DEBUG CAPABILITIES
+
 
 // ** SPECS FETCHED FROM: https://tobiasvl.github.io/blog/write-a-chip-8-emulator/#stack ** //
 /*
@@ -54,6 +56,9 @@ EXTRA INFO:
 #define INSTR_8_RIGHT_SHIFT_OG_BEHAVIOUR true
 #define INSTR_F_STORE_OG_BEHAVIOUR true
 #define INSTR_F_LOAD_OG_BEHAVIOUR true
+#define TIMERS_FREQ_HZ 60
+#define CPU_IPS 700
+#define NS_PER_SECOND 1000000000L
 
 typedef uint8_t byte_t;
 typedef uint16_t mem_addr_t;
@@ -117,6 +122,9 @@ byte_t display[SCREEN_HEIGHT][BYTES_PER_ROW]; // Display screen representation. 
 
 mem_addr_t pc = 0x200; // Program counter register. Starts at 0x200 by convention
 mem_addr_t idx = 0x0; // Index register. Used to point at memory addresses
+
+long timers_period_ns = NS_PER_SECOND / TIMERS_FREQ_HZ;
+long cpu_period_ns = NS_PER_SECOND / CPU_IPS;
 
 // Timer registers.
 // As long as their value is above 0, they shoulkd be decremented by one 60 times per second (60 Hz)
@@ -1018,21 +1026,119 @@ int main(int argc, char *argv[]) {
     }
 
     // Fetch/decode/execute loop
-    instruction_t instruction_to_be_executed_raw;
-    for(int cycle = 0; cycle < 100; cycle++) {
-        // Fetch the instruction to be executed and update the PC
-        // Create an Instruction struct for the decode and execute phase
-        fetch(&instruction_to_be_executed_raw);
-        Instruction instruction_to_be_executed = (Instruction){0};
-        instruction_to_be_executed.instruction_raw = &instruction_to_be_executed_raw;
+    // This loop should run at CPU_IPS instructions per second (less than the host CPU where this emulator is running),
+    // and the clocks should be updated at a rate of 60Hz (decreased in 1 60 times per second)
+    // To do that, we start by fetching the current time
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC,&now);
 
-        // Decode & Execute
-        // (grouped for simplicity)
-        decode_and_execute(&instruction_to_be_executed);
+    // The next fetch-decode-execute cycle should be after cpu_period_ns.
+    // Initialize it safely
+    struct timespec next_fetch_decode_exec_update = now;
+    next_fetch_decode_exec_update.tv_nsec += cpu_period_ns;
+    if(next_fetch_decode_exec_update.tv_nsec >= NS_PER_SECOND) {
+        next_fetch_decode_exec_update.tv_sec += 1;
+        next_fetch_decode_exec_update.tv_nsec -= NS_PER_SECOND;
     }
 
-    // TODO: REMOVE
-    _print_display_debug(display);
+    // The next timer update should be after system_period_ns
+    // Initialize it safely
+    struct timespec next_timers_update = now;
+    next_timers_update.tv_nsec += timers_period_ns;
+    if(next_timers_update.tv_nsec >= NS_PER_SECOND) {
+        next_timers_update.tv_sec += 1;
+        next_timers_update.tv_nsec -= NS_PER_SECOND;
+    }
+
+    instruction_t instruction_to_be_executed_raw;
+    while(true) {
+        // Check if we are due for a fetch-decode-execute
+        // We use a while so we can execute all overdue instructions in case of falling behind the 
+        // intended execution speed
+        clock_gettime(CLOCK_MONOTONIC,&now);
+        while(
+            next_fetch_decode_exec_update.tv_sec < now.tv_sec ||
+            (
+                next_fetch_decode_exec_update.tv_sec == now.tv_sec &&
+                next_fetch_decode_exec_update.tv_nsec <= now.tv_nsec
+            )
+        ) {
+            // Fetch the instruction to be executed and update the PC
+            // Create an Instruction struct for the decode and execute phase
+            fetch(&instruction_to_be_executed_raw);
+            Instruction instruction_to_be_executed = (Instruction){0};
+            instruction_to_be_executed.instruction_raw = &instruction_to_be_executed_raw;
+
+            // Decode & Execute (grouped for simplicity)
+            decode_and_execute(&instruction_to_be_executed);
+
+            // Advance to the next cpu fetch-decode-execute cycle
+            next_fetch_decode_exec_update.tv_nsec += cpu_period_ns;
+
+            // Normalize to avoid nanoseconds overflow
+            if(next_fetch_decode_exec_update.tv_nsec >= NS_PER_SECOND) {
+                next_fetch_decode_exec_update.tv_sec += 1;
+                next_fetch_decode_exec_update.tv_nsec -= NS_PER_SECOND;
+            }
+        }
+
+        // Check if we are due for a timer update.
+        // We use a while so we can execute all overdue instructions in case of falling behind the 
+        // intended execution speed
+        clock_gettime(CLOCK_MONOTONIC,&now);
+        while(
+            next_timers_update.tv_sec < now.tv_sec ||
+            (
+                next_timers_update.tv_sec == now.tv_sec &&
+                next_timers_update.tv_nsec <= now.tv_nsec
+            )
+        ) {
+            // Update timers
+            if(delay_timer > 0) delay_timer -= 1;
+            if(sound_timer > 0) sound_timer -= 1;
+
+            // Advance to the next timers update
+            next_timers_update.tv_nsec += timers_period_ns;
+
+            // Normalize to avoid nanoseconds overflow
+            if(next_timers_update.tv_nsec >= NS_PER_SECOND) {
+                next_timers_update.tv_sec += 1;
+                next_timers_update.tv_nsec -= NS_PER_SECOND;
+            }
+        }
+
+        // Calculate when is the next update due and sleep until then
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        struct timespec next_update;
+        if (
+            next_fetch_decode_exec_update.tv_sec < next_timers_update.tv_sec ||
+            (
+                next_fetch_decode_exec_update.tv_sec == next_timers_update.tv_sec &&
+                next_fetch_decode_exec_update.tv_nsec <= next_timers_update.tv_nsec
+            )
+        ) {
+            next_update = next_fetch_decode_exec_update;
+        } else {
+            next_update = next_timers_update;
+        }
+
+        struct timespec sleep_time = {
+            .tv_sec = next_update.tv_sec - now.tv_sec,
+            .tv_nsec = next_update.tv_nsec - now.tv_nsec
+        };
+
+        if(sleep_time.tv_nsec < 0) {
+            sleep_time.tv_sec -= 1;
+            sleep_time.tv_nsec += NS_PER_SECOND;
+        }
+
+        if(sleep_time.tv_sec > 0 || sleep_time.tv_nsec > 0) {
+            nanosleep(&sleep_time, NULL);
+        }
+        
+        // // TODO: REMOVE
+        // _print_display_debug(display);
+    }
 
     return SUCCESS;
 }
