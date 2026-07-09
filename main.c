@@ -1,8 +1,8 @@
 // TODO: ADD AND CHECK COMMENTS
 // TODO: READ KEYBOARD SOMEHOW
-// TODO: IMPLEMENT SOUND TIMER BEEP
 // TODO: ADD ARGUMENT PARSING FOR OLD AND NEW FEATURES OF THE CHIP 8 (FLAGS)
 // TODO: ADD ERRORS FOR DEBUGGING
+// TODO: ADD OPTIONAL SCREEN DISPLAY (SO SDL3 IS NOT USED)
 /*
 TAKE A LOOK AT THIS:
 
@@ -51,6 +51,7 @@ EXTRA INFO:
 #include "display.h"
 #include "utils.h"
 #include "timing.h"
+#include "sound.h"
 
 
 int main(int argc, char *argv[]) {
@@ -83,6 +84,12 @@ int main(int argc, char *argv[]) {
 
     // Try to initialize the display
     if(!display_init()) {
+        return FAILURE;
+    }
+
+    // Try to initialize sound output
+    if(!sound_init()) {
+        display_shutdown();
         return FAILURE;
     }
 
@@ -134,6 +141,10 @@ int main(int argc, char *argv[]) {
             timespec_add_ns(&next_fetch_decode_exec_update, cpu_period_ns);
         }
 
+        // Apply any sound timer change before a due timer tick can reduce it 
+        // (and potentially make it 0)
+        sound_set_enabled(sound_timer > 0);
+
         // Check if we are due for a timer update.
         // We use a while so we can execute all overdue instructions in case of falling behind the 
         // intended execution speed
@@ -146,6 +157,8 @@ int main(int argc, char *argv[]) {
             // Advance to the next timers update
             timespec_add_ns(&next_timers_update, timers_period_ns);
         }
+
+        sound_set_enabled(sound_timer > 0);
 
         // Render at 60Hz. If rendering falls behind, draw one current frame and
         // skip missed video frames so CPU and timer catch-up stay in charge.
@@ -194,6 +207,7 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    sound_shutdown();
     display_shutdown();
     return result;
 }
