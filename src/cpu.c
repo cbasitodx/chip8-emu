@@ -124,9 +124,9 @@ void decode_and_execute(Instruction* instruction) {
         
         case 0x6:
             if(INSTR_8_RIGHT_SHIFT_OG_BEHAVIOUR) {
-                instr_left_shift_register_x_with_register_y_og(instruction);
+                instr_right_shift_register_x_with_register_y_og(instruction);
             } else {
-                instr_left_shift_register_x_with_register_y_new(instruction);
+                instr_right_shift_register_x_with_register_y_new(instruction);
             }
             break;
         
@@ -136,9 +136,9 @@ void decode_and_execute(Instruction* instruction) {
         
         case 0xE:
             if(INSTR_8_LEFT_SHIFT_OG_BEHAVIOUR) {
-                instr_right_shift_register_x_with_register_y_og(instruction);
+                instr_left_shift_register_x_with_register_y_og(instruction);
             } else {
-                instr_right_shift_register_x_with_register_y_new(instruction);
+                instr_left_shift_register_x_with_register_y_new(instruction);
             }
             break;
 

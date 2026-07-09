@@ -5,8 +5,8 @@
 #include "architecture.h"
 
 #define INSTR_B_OG_BEHAVIOUR true
-#define INSTR_8_LEFT_SHIFT_OG_BEHAVIOUR true
-#define INSTR_8_RIGHT_SHIFT_OG_BEHAVIOUR true
+#define INSTR_8_LEFT_SHIFT_OG_BEHAVIOUR false
+#define INSTR_8_RIGHT_SHIFT_OG_BEHAVIOUR false
 #define INSTR_F_STORE_OG_BEHAVIOUR true
 #define INSTR_F_LOAD_OG_BEHAVIOUR true
 

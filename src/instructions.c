@@ -71,65 +71,79 @@ void instr_xor_register_x_register_y(Instruction* instruction) {
 }
 
 void instr_add_register_x_register_y(Instruction* instruction) {
-    v[instruction->x_register] = v[instruction->x_register] + v[instruction->y_register];
-    
+    byte_t vx = v[instruction->x_register];
+    byte_t vy = v[instruction->y_register];
+
+    v[instruction->x_register] = vx + vy;
+
     // Overflow checking
-    if(v[instruction->x_register] + v[instruction->y_register] > 255) { v[0xF] = 1; }
-    else { v[0xF] = 0; }
+    v[0xF] = (vx + vy > 255) ? 1 : 0;
 }
 
 void instr_sub_register_x_register_y_x_min_y(Instruction* instruction) {
-    v[instruction->x_register] = v[instruction->x_register] - v[instruction->y_register];
-    
+    byte_t vx = v[instruction->x_register];
+    byte_t vy = v[instruction->y_register];
+
+    v[instruction->x_register] = vx - vy;
+
     // Underflow checking
-    if(v[instruction->x_register] >= v[instruction->y_register]) { v[0xF] = 1; }
-    else { v[0xF] = 0; }
+    v[0xF] = (vx >= vy) ? 1 : 0;
 }
 
 void instr_right_shift_register_x_with_register_y_og(Instruction* instruction) {
     // Put the value of VY into VX
-    v[instruction->x_register] = v[instruction->y_register];
-    
-    // Set VF to the bit that is about to be shifted
-    v[0XF] = v[instruction->x_register] % 2;
-    
+    byte_t source = v[instruction->y_register];
+    byte_t shifted_bit = source % 2;
+
     // Shift 1 bit to the right
-    v[instruction->x_register] = v[instruction->x_register] >> 1;   
+    v[instruction->x_register] = source >> 1;
+
+    // Set VF to the bit that is about to be shifted
+    v[0XF] = shifted_bit;
 }
 
 void instr_right_shift_register_x_with_register_y_new(Instruction* instruction) {
-    // Set VF to the bit that is about to be shifted
-    v[0XF] = v[instruction->x_register] % 2;
-    
+    byte_t source = v[instruction->x_register];
+    byte_t shifted_bit = source % 2;
+
     // Shift 1 bit to the right
-    v[instruction->x_register] = v[instruction->x_register] >> 1;    
+    v[instruction->x_register] = source >> 1;
+
+    // Set VF to the bit that is about to be shifted
+    v[0XF] = shifted_bit;
 }
 
 void instr_sub_register_x_register_y_y_min_x(Instruction* instruction) {
-    v[instruction->x_register] = v[instruction->y_register] - v[instruction->x_register];
-    
+    byte_t vx = v[instruction->x_register];
+    byte_t vy = v[instruction->y_register];
+
+    v[instruction->x_register] = vy - vx;
+
     // Underflow checking
-    if(v[instruction->y_register] >= v[instruction->x_register]) { v[0xF] = 1; }
-    else { v[0xF] = 0; }
+    v[0xF] = (vy >= vx) ? 1 : 0;
 }
 
 void instr_left_shift_register_x_with_register_y_og(Instruction* instruction) {
     // Put the value of VY into VX
-    v[instruction->x_register] = v[instruction->y_register];
-    
-    // Set VF to the bit that is about to be shifted
-    v[0XF] = v[instruction->x_register] % 2;
-    
+    byte_t source = v[instruction->y_register];
+    byte_t shifted_bit = (source & 0x80) >> 7;
+
     // Shift 1 bit to the left
-    v[instruction->x_register] = v[instruction->x_register] << 1;    
+    v[instruction->x_register] = source << 1;
+
+    // Set VF to the bit that is about to be shifted
+    v[0XF] = shifted_bit;
 }
 
 void instr_left_shift_register_x_with_register_y_new(Instruction* instruction) {
-    // Set VF to the bit that is about to be shifted
-    v[0XF] = v[instruction->x_register] % 2;
-    
+    byte_t source = v[instruction->x_register];
+    byte_t shifted_bit = (source & 0x80) >> 7;
+
     // Shift 1 bit to the left
-    v[instruction->x_register] = v[instruction->x_register] << 1;    
+    v[instruction->x_register] = source << 1;
+
+    // Set VF to the bit that is about to be shifted
+    v[0XF] = shifted_bit;
 }
 
 void instr_jump_cond_x_y_neq(Instruction* instruction) {
