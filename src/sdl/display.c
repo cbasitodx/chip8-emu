@@ -1,4 +1,4 @@
-#include "display.h"
+#include "sdl/display.h"
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -15,7 +15,7 @@ static void display_log_error(const char *message) {
     fprintf(stderr, "[CHIP-8 EMU]: %s: %s\n", message, SDL_GetError());
 }
 
-bool display_init(void) {
+bool sdl_display_init(void) {
     if(!SDL_Init(SDL_INIT_VIDEO)) {
         display_log_error("Could not initialize SDL video");
         return false;
@@ -30,7 +30,7 @@ bool display_init(void) {
         &renderer
     )) {
         display_log_error("Could not create SDL window and renderer");
-        display_shutdown();
+        sdl_display_shutdown();
         return false;
     }
 
@@ -41,7 +41,7 @@ bool display_init(void) {
         SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
     )) {
         display_log_error("Could not set SDL logical presentation");
-        display_shutdown();
+        sdl_display_shutdown();
         return false;
     }
 
@@ -49,7 +49,7 @@ bool display_init(void) {
     return true;
 }
 
-void display_shutdown(void) {
+void sdl_display_shutdown(void) {
     if(renderer != NULL) {
         SDL_DestroyRenderer(renderer);
         renderer = NULL;
@@ -63,18 +63,7 @@ void display_shutdown(void) {
     SDL_Quit();
 }
 
-bool display_process_events(void) {
-    SDL_Event event;
-    while(SDL_PollEvent(&event)) {
-        if(event.type == SDL_EVENT_QUIT) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-bool display_render(const byte_t disp[DISPLAY_HEIGHT][BYTES_PER_ROW]) {
+bool sdl_display_render(const byte_t disp[DISPLAY_HEIGHT][BYTES_PER_ROW]) {
     if(!SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE)) {
         display_log_error("Could not set SDL clear color");
         return false;

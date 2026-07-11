@@ -8,7 +8,7 @@ CPPFLAGS := -Iheaders
 CFLAGS := -std=c11 -Wall -Wextra
 
 TARGET := bin/chip8
-SRC := main.c $(wildcard src/*.c)
+SRC := $(wildcard src/core/*.c) $(wildcard src/sdl/*.c)
 
 all: $(TARGET)
 

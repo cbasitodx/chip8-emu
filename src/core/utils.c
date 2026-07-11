@@ -1,4 +1,6 @@
-#include "utils.h"
+#include "core/utils.h"
+
+#include <stdio.h>
 
 void _print_mem_debug(const byte_t* memory) {
     for(int i = 0; i < MEM_SIZE_B; i++) {
@@ -19,8 +21,4 @@ void _print_display_debug(const byte_t disp[DISPLAY_HEIGHT][BYTES_PER_ROW]) {
         }
         printf("\n");
     }
-}
-
-bool is_valid_file_path(const char* path) {
-    return access(path, F_OK) == SUCCESS;
 }

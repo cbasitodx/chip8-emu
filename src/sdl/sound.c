@@ -1,4 +1,4 @@
-#include "sound.h"
+#include "sdl/sound.h"
 
 #include <SDL3/SDL.h>
 #include <stdatomic.h>
@@ -59,7 +59,7 @@ static void SDLCALL sound_audio_callback(
     }
 }
 
-bool sound_init(void) {
+bool sdl_sound_init(void) {
     // Audio is separate from video, so initialize the SDL audio subsystem too.
     if(!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         sound_log_error("Could not initialize SDL audio");
@@ -88,14 +88,14 @@ bool sound_init(void) {
     // SDL opens the stream paused; resume it so callbacks can start.
     if(!SDL_ResumeAudioStreamDevice(audio_stream)) {
         sound_log_error("Could not resume SDL audio stream");
-        sound_shutdown();
+        sdl_sound_shutdown();
         return false;
     }
 
     return true;
 }
 
-void sound_shutdown(void) {
+void sdl_sound_shutdown(void) {
     // Stop producing tone before destroying the stream.
     atomic_store(&beep_enabled, false);
 
@@ -107,7 +107,7 @@ void sound_shutdown(void) {
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
 }
 
-void sound_set_enabled(bool enabled) {
+void sdl_sound_set_enabled(bool enabled) {
     // This can be read by SDL's audio thread, so store it atomically.
     atomic_store(&beep_enabled, enabled);
 }
