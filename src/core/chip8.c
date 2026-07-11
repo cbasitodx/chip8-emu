@@ -2,8 +2,6 @@
 
 #include <string.h>
 
-#include "core/cpu.h"
-
 static const byte_t fontset[CHIP8_KEY_COUNT * 5] = {      // Built-in font. Each font character is 4px wide by 5px tall
                                                           // size is 16 x 5 because we have 16 characters of 5 bytes each 
     0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
@@ -23,10 +21,6 @@ static const byte_t fontset[CHIP8_KEY_COUNT * 5] = {      // Built-in font. Each
     0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
     0xF0, 0x80, 0xF0, 0x80, 0x80  // F
 };
-
-static void chip8_save_keypad_state(Chip8 *chip8) {
-    memcpy(chip8->keypad_prev, chip8->keypad, sizeof(chip8->keypad));
-}
 
 /*
     A little example of how to read the font file:
@@ -76,19 +70,6 @@ bool chip8_load_rom(Chip8 *chip8, const byte_t *rom, size_t rom_size) {
     // Load the ROM in memory
     memcpy(chip8->memory + CHIP8_PROGRAM_START, rom, rom_size);
     return true;
-}
-
-void chip8_step(Chip8 *chip8) {
-    // Fetch the instruction to be executed and update the PC
-    instruction_t instruction_to_be_executed_raw = fetch(chip8);
-
-    // Create an Instruction struct for the decode and execute phase
-    Instruction instruction_to_be_executed = (Instruction){0};
-    instruction_to_be_executed.instruction_raw = instruction_to_be_executed_raw;
-
-    // Decode & Execute (grouped for simplicity)
-    decode_and_execute(chip8, &instruction_to_be_executed);
-    chip8_save_keypad_state(chip8);
 }
 
 void chip8_tick_timers(Chip8 *chip8) {

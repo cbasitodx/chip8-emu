@@ -1,25 +1,3 @@
-// TODO: ADD AND CHECK COMMENTS
-// TODO: ADD ARGUMENT PARSING FOR OLD AND NEW FEATURES OF THE CHIP 8 (FLAGS)
-// TODO: ADD ERRORS FOR DEBUGGING
-// TODO: ADD OPTIONAL SCREEN DISPLAY (SO SDL3 IS NOT USED)
-
-// TODO (OPTIONAL): ADD DEBUG CAPABILITIES
-
-
-// ** SPECS FETCHED FROM: https://tobiasvl.github.io/blog/write-a-chip-8-emulator/#stack ** //
-/*
-EXTRA INFO:
-    - Endianness: Big Endian (most significant byte is stored at the lowest memory position. This is the "natural" order when reading)
-*/
-
-// #include <stdint.h>
-// #include <stdbool.h>
-// #include <unistd.h>
-// #include <stdio.h>
-// #include <string.h>
-// #include <stdlib.h>
-// #include <time.h>
-
 #include <SDL3/SDL.h>
 #include <stdio.h>
 
@@ -27,25 +5,14 @@ EXTRA INFO:
 #include "core/runtime.h"
 #include "core/timing.h"
 #include "sdl/display.h"
+#include "sdl/frontend.h"
 #include "sdl/input.h"
 #include "sdl/rom.h"
 #include "sdl/sound.h"
 
 
-int main(int argc, char *argv[]) {
-    if(argc < 2) {
-        printf("[CHIP-8 EMU]: Expected a ROM file path.\n");
-        return FAILURE;
-    }
-    else if(argc > 2) {
-        printf("[CHIP-8 EMU]: Too many arguments.\n");
-        return FAILURE;
-    }
-    
-    // argc == 2
-    
+int sdl_frontend_run(const char *rom_path, Chip8Options options) {
     // Try to load the ROM in memory
-    const char *rom_path = argv[1];
     byte_t *rom = NULL;
     size_t rom_size = 0;
     if(!sdl_read_rom_file(rom_path, &rom, &rom_size)) {
@@ -72,7 +39,7 @@ int main(int argc, char *argv[]) {
         return FAILURE;
     }
 
-    // This loop should perform the fetch-decode-execute cycle at CPU_IPS instructions per second 
+    // This loop should perform the fetch-decode-execute cycle at CPU_IPS (options) instructions per second 
     // (less than the host CPU where this emulator is running),
     // the clocks should be updated at a rate of 60Hz (decreased in 1 60 times per second),
     // and the display should be rendered at 60Hz
@@ -81,7 +48,7 @@ int main(int argc, char *argv[]) {
     clock_gettime(CLOCK_MONOTONIC,&now);
     struct timespec previous_update = now;
     Chip8Runtime runtime;
-    chip8_runtime_init(&runtime);
+    chip8_runtime_init(&runtime, options);
 
     int result = SUCCESS;
     while(true) {

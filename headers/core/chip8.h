@@ -63,7 +63,6 @@ typedef struct {
 
 void chip8_init(Chip8 *chip8);
 bool chip8_load_rom(Chip8 *chip8, const byte_t *rom, size_t rom_size);
-void chip8_step(Chip8 *chip8);
 void chip8_tick_timers(Chip8 *chip8);
 void chip8_set_key(Chip8 *chip8, byte_t key, bool is_down);
 void chip8_clear_keys(Chip8 *chip8);

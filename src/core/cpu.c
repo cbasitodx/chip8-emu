@@ -1,5 +1,11 @@
 #include "core/cpu.h"
 
+#include <string.h>
+
+static void cpu_save_keypad_state(Chip8 *chip8) {
+    memcpy(chip8->keypad_prev, chip8->keypad, sizeof(chip8->keypad));
+}
+
 instruction_t fetch(Chip8 *chip8) {
     // Read the instruction that the PC is pointing at
     // (every instruction is 2 bytes = 16 bits)
@@ -13,7 +19,20 @@ instruction_t fetch(Chip8 *chip8) {
     return instruction;
 }
 
-void decode_and_execute(Chip8 *chip8, Instruction* instruction) {
+void cpu_step(Chip8 *chip8, const Chip8InstructionBehaviour *instruction_behaviour) {
+    // Fetch the instruction to be executed and update the PC
+    instruction_t instruction_to_be_executed_raw = fetch(chip8);
+
+    // Create an Instruction struct for the decode and execute phase
+    Instruction instruction_to_be_executed = (Instruction){0};
+    instruction_to_be_executed.instruction_raw = instruction_to_be_executed_raw;
+
+    // Decode & Execute (grouped for simplicity)
+    decode_and_execute(chip8, &instruction_to_be_executed, instruction_behaviour);
+    cpu_save_keypad_state(chip8);
+}
+
+void decode_and_execute(Chip8 *chip8, Instruction* instruction, const Chip8InstructionBehaviour *instruction_behaviour) {
     // Break the 2 bytes of the (raw) instruction into 4 nibbles
     // A nibble is half a byte, so 4 bits each
     instruction_t raw = instruction->instruction_raw;
@@ -124,7 +143,7 @@ void decode_and_execute(Chip8 *chip8, Instruction* instruction) {
             break;
         
         case 0x6:
-            if(INSTR_8_RIGHT_SHIFT_OG_BEHAVIOUR) {
+            if(instruction_behaviour->instr_8_right_shift_og_behaviour) {
                 instr_right_shift_register_x_with_register_y_og(chip8, instruction);
             } else {
                 instr_right_shift_register_x_with_register_y_new(chip8, instruction);
@@ -136,7 +155,7 @@ void decode_and_execute(Chip8 *chip8, Instruction* instruction) {
             break;
         
         case 0xE:
-            if(INSTR_8_LEFT_SHIFT_OG_BEHAVIOUR) {
+            if(instruction_behaviour->instr_8_left_shift_og_behaviour) {
                 instr_left_shift_register_x_with_register_y_og(chip8, instruction);
             } else {
                 instr_left_shift_register_x_with_register_y_new(chip8, instruction);
@@ -164,7 +183,7 @@ void decode_and_execute(Chip8 *chip8, Instruction* instruction) {
         // This instruction can behave in two ways: Either BNNN or BXNN
         // This is controlled by the flag B_INSTR_BEHAVIOUR
         instruction->nnn_12baddress = (nibble_2 << 8) | (nibble_3 << 4) | nibble_4;
-        if(INSTR_B_OG_BEHAVIOUR) {
+        if(instruction_behaviour->instr_b_og_behaviour) {
             instr_jump_with_offset_og(chip8, instruction);
         } 
         else {
@@ -241,7 +260,7 @@ void decode_and_execute(Chip8 *chip8, Instruction* instruction) {
             break;
 
         case 0x55:
-            if(INSTR_F_STORE_OG_BEHAVIOUR) {
+            if(instruction_behaviour->instr_f_store_og_behaviour) {
                 instr_store_in_mem_og(chip8, instruction);
             } else {
                 instr_store_in_mem_new(chip8, instruction);
@@ -249,7 +268,7 @@ void decode_and_execute(Chip8 *chip8, Instruction* instruction) {
             break;
 
         case 0x65:
-            if(INSTR_F_LOAD_OG_BEHAVIOUR) {
+            if(instruction_behaviour->instr_f_load_og_behaviour) {
                 instr_load_from_mem_og(chip8, instruction);
             } else {
                 instr_load_from_mem_new(chip8, instruction);

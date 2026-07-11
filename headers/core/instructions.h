@@ -4,12 +4,6 @@
 #include <stdbool.h>
 #include "core/chip8.h"
 
-#define INSTR_B_OG_BEHAVIOUR true
-#define INSTR_8_LEFT_SHIFT_OG_BEHAVIOUR false
-#define INSTR_8_RIGHT_SHIFT_OG_BEHAVIOUR false
-#define INSTR_F_STORE_OG_BEHAVIOUR true
-#define INSTR_F_LOAD_OG_BEHAVIOUR true
-
 typedef struct {
     instruction_t instruction_raw;
     nibble_t x_register;
